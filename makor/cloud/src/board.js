@@ -133,7 +133,7 @@ if (CFG.projectId) {
       if (!SCR && window.top === window && stale()) { bye(); return out(); }
       if (SCR) u = null; else try { [role, u] = await enter(u); } catch (e) {
         console.warn('enter', e?.code || e); role = 'view'; u = null;
-        why = /operation-not-allowed|admin-restricted|configuration-not-found/.test(e?.code) ? 'הכניסה בקישור עוד לא הופעלה.' : e?.code === 'permission-denied' ? window.LIM ? 'הקישור הזה כבר לא בתוקף. בקשו מהמנהל קישור חדש.' : 'הקוד או הקישור השתנו. צריך להיכנס מחדש.' : 'אין חיבור כרגע. נסו לרענן את הדף.';
+        why = /operation-not-allowed|admin-restricted|configuration-not-found/.test(e?.code) ? 'הכניסה בקישור עוד לא הופעלה.' : e?.code === 'permission-denied' ? window.LIM ? 'הקישור הזה כבר לא בתוקף. בקשו מהמנהל קישור חדש.' : 'הקישור השתנה. צריך להיכנס מחדש.' : 'אין חיבור כרגע. נסו לרענן את הדף.';
       }
       api.role = role;
       // מחכים שהעובד ברקע יגיש קבצים, אחרת תמונות שהועלו לא ייטענו בפתיחה הראשונה
@@ -277,11 +277,11 @@ if (CFG.projectId) {
     const shut = () => { clearTimeout(boxT); w.remove(); }, idle = () => { clearTimeout(boxT); boxT = setTimeout(shut, 6e4); };
     const c = document.createElement('style'); c.textContent = '#lock{position:fixed;inset:0;z-index:2147483000;background:#1b2340b3;display:grid;place-items:center;overflow:auto;padding:20px;font:500 19px/1.45 Heebo,Arial,sans-serif;color:#22304f;cursor:default;user-select:auto;-webkit-user-select:auto}#lock form{background:#fff;border-top:5px solid #c39a5a;border-radius:8px 34px 8px 34px;padding:28px 24px;width:min(420px,100%);display:grid;gap:14px;text-align:center;box-shadow:0 20px 60px #0006}#lock h1{margin:0;font-size:29px;line-height:1.2}#lock p{margin:0}#lock label{display:grid;gap:4px;text-align:right}#lock input{font:inherit;font-size:24px;text-align:center;border:2px solid #cfd5e3;border-radius:12px;padding:10px;width:100%;box-sizing:border-box}#lock button{font:inherit;font-weight:700;font-size:21px;border:0;border-radius:12px;padding:12px;cursor:pointer;background:#1f7a48;color:#fff}#lock button.alt_{background:#e9ecf5;color:#22304f}#lock button.g{background:none;color:#3d4a75;font-size:17px;font-weight:500;text-decoration:underline;padding:6px}#lock button:disabled{opacity:.6}#lock .e{color:#a3201a;min-height:27px}#lock .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#lock :focus-visible{outline:4px solid #ffb84d;outline-offset:2px}'; w.append(c);
     const f = el('form'), e = el('p', why, 'e'); e.setAttribute('role', 'alert'); why = '';
-    const l = el('label', 'קוד'), i = el('input'), b = el('button', 'כניסה'), g = el('button', 'כניסה עם חשבון המנהל הראשי', 'g'), x = el('button', 'חזרה למסך', 'alt_'), z = el('button', 'מסך מלא', 'alt_'), two = el('div', '', 'two');
+    const l = el('label', 'קוד'), i = el('input'), b = el('button', 'כניסה'), g = el('button', 'כניסה עם חשבון גוגל'), x = el('button', 'חזרה למסך', 'alt_'), z = el('button', 'מסך מלא', 'alt_'), two = el('div', '', 'two');
     i.type = 'password'; i.autocomplete = SCR ? 'off' : 'current-password'; i.dir = 'ltr'; l.append(i); for (const q of [g, x, z]) q.type = 'button'; let n = 0;
     x.onclick = shut; z.onclick = () => { shut(); document.documentElement.requestFullscreen?.().catch(() => { }); };
-    f.append(el('h1', 'כניסה להגדרות'), ...(window.LIM ? [el('p', 'מי שקיבל קישור מהמנהל פותח אותו ונכנס בלי קוד.')] : []), l, b, e);
-    if (SCR) f.append(x); else { two.append(x, z); f.append(two); if (!window.LIM) f.append(g); }
+    f.append(el('h1', 'כניסה להגדרות'), ...(window.LIM ? [el('p', 'נכנסים דרך הקישור שהמנהל שלח.')] : [el('p', 'נכנסים עם חשבון הגוגל של המלון.'), g]), e);
+    two.append(x, z); f.append(two);
     f.oninput = idle; w.onkeydown = q => { if (q.key === 'Escape') shut(); };
     f.onsubmit = async q => {
       q.preventDefault(); const v = i.value; if (v.trim().length < 8) { e.textContent = 'הקוד הוא לפחות 8 תווים.'; return; }
@@ -299,9 +299,10 @@ if (CFG.projectId) {
       }
     };
     g.onclick = async () => { g.disabled = true; clearTimeout(boxT); try { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await signInWithPopup(auth, p); ls.set(ACT, ''); location.reload(); } catch (z) { g.disabled = false; if (!/popup-closed|cancelled-popup/.test(z.code)) e.textContent = 'הכניסה לא הצליחה. ' + (z.code || ''); } };
-    w.append(f); document.body.append(w); i.focus(); idle();
+    w.append(f); document.body.append(w); (window.LIM ? x : g).focus(); idle();
   };
-  api.lock = () => { note('key'); lock(); };
+  // במלון אין קוד כניסה: במסך עצמו לא נפתח חלון, ולהגדרות נכנסים רק מהכתובת הראשית
+  api.lock = () => { note('key'); if (SCR) full(); else lock(); };
   const bar = u => {
     let scr = false; try { scr = localStorage.getItem('shr-dev') === 'screen'; } catch { }
     if (SCR) return;
@@ -310,7 +311,7 @@ if (CFG.projectId) {
     if (role !== 'view' && (scr || location.hash === '#masach')) return;
     const go = () => {
       const b = document.createElement('button'); b.id = 'login'; b.className = 'b';
-      if (role !== 'view') { b.textContent = SES ? 'חזרה למסך' : 'יציאה'; if (SES) { b.onclick = out; if (api.boss) { document.getElementById('bar').append(b); return; } let t; const again = () => { clearTimeout(t); t = setTimeout(() => { window.__keep?.(); bye(); out(); }, 9e5); }; for (const x of ['pointerdown', 'pointermove', 'keydown']) addEventListener(x, again, true); again(); } else b.onclick = () => confirm('לצאת מהעריכה במכשיר הזה? כדי לחזור צריך ' + (window.LIM ? 'לפתוח שוב את הקישור.' : 'קוד, קישור או חשבון המנהל.')) && out(); document.getElementById('bar').append(b); return; }
+      if (role !== 'view') { b.textContent = SES ? 'חזרה למסך' : 'יציאה'; if (SES) { b.onclick = out; if (api.boss) { document.getElementById('bar').append(b); return; } let t; const again = () => { clearTimeout(t); t = setTimeout(() => { window.__keep?.(); bye(); out(); }, 9e5); }; for (const x of ['pointerdown', 'pointermove', 'keydown']) addEventListener(x, again, true); again(); } else b.onclick = () => confirm('לצאת מהעריכה במכשיר הזה? כדי לחזור צריך ' + (window.LIM ? 'לפתוח שוב את הקישור.' : 'את הקישור או את חשבון המנהל.')) && out(); document.getElementById('bar').append(b); return; }
       guard(); if (why) lock(); else tip();
     };
     document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
