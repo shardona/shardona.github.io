@@ -178,12 +178,14 @@ if (CFG.projectId) {
   };
   // קבצים נשמרים בחלקים בתוך מסד הנתונים, כדי שלא יידרש מסלול בתשלום
   const CH = 7e5;
-  const assets = { async upload(f) {
-    if (f.size > 15e6) throw new Error('הקובץ גדול מדי');
+  const assets = { async upload(f, cb) {
+    if (f.size > (/^video\//.test(f.type) ? 6e7 : 15e6)) throw new Error('הקובץ גדול מדי');
     const id = 'f' + rnd(20), z = new Uint8Array(await f.arrayBuffer()), n = Math.ceil(z.length / CH);
-    for (let i = 0; i < n; i++) await setDoc(D(`files/${id}/c/${i}`), { b: Bytes.fromUint8Array(z.subarray(i * CH, (i + 1) * CH)) });
+    for (let i = 0; i < n; i++) { const go = () => setDoc(D(`files/${id}/c/${i}`), { b: Bytes.fromUint8Array(z.subarray(i * CH, (i + 1) * CH)) }); await go().catch(async e => { if (e?.code === 'permission-denied') throw e; await new Promise(r => setTimeout(r, 3e3)); return go(); }); cb?.((i + 1) / n); }
     await setDoc(D('files/' + id), { n, s: z.length, t: f.type || 'application/octet-stream' }); return { id };
-  } };
+  },
+  // מחיקת קובץ שהוסר: קודם החלקים ואז הרשומה
+  async remove(id) { const s = await getDoc(D('files/' + id)); if (!s.exists()) return; for (let i = 0; i < s.data().n; i++) await deleteDoc(D(`files/${id}/c/${i}`)); await deleteDoc(D('files/' + id)); try { await (await caches.open('shr-files-1')).delete('/f/' + id); } catch { } } };
   const user = { canEdit: async () => role === 'owner' || role === 'helper', isOwner: async () => role === 'owner' };
   const downloads = { async save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click(); } };
   api.use = async n => { await ready; return { db, user, downloads, assets: role === 'owner' || role === 'helper' ? assets : null }[n] ?? null; };
