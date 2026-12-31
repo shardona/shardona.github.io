@@ -27,7 +27,11 @@ for fam,p in(('Frank Ruhl Libre Variable','frank-ruhl-libre'),('Assistant Variab
 from PIL import Image
 import io
 _i=Image.open(SG+'ph_dkalim.jpg').convert('RGB');_b=io.BytesIO();_i.save(_b,'JPEG',quality=80,progressive=True,optimize=True);TEL='/a/'+hashlib.sha1(_b.getvalue()).hexdigest()[:12]+'.jpg';open('site'+TEL,'wb').write(_b.getvalue())
-open('site/3/index.html','w').write(open('src/m.html').read().replace('/*FONTS*/','\n'.join(F)).replace('/*TEL*/',TEL).replace('/*LOGO*/',open(SG+'logo.svg').read().strip()))
+# תמונות המלון בתחתית הדף: כולן באותו יחס ובאותו גודל
+GAL=''
+for k,t,cy in(('mirpeset','מרפסת הבקתה',.6),('kisaot','הכיסאות בגן',.7),('deshe','המדשאה',.6),('rachfan','המלון מלמעלה',.6),('vered','הוורדים',.4)):
+    _i=Image.open(SG+f'ph_{k}.jpg').convert('RGB');w,h=_i.size;ch=min(h,w*2//3);cw=ch*3//2;x=(w-cw)//2;y=int((h-ch)*cy);_b=io.BytesIO();_i.crop((x,y,x+cw,y+ch)).resize((780,520),Image.LANCZOS).save(_b,'JPEG',quality=80,progressive=True,optimize=True);n='/a/'+hashlib.sha1(_b.getvalue()).hexdigest()[:12]+'.jpg';open('site'+n,'wb').write(_b.getvalue());GAL+=f'<img src="{n}" alt="{t}" width="780" height="520" loading="lazy">'
+open('site/3/index.html','w').write(open('src/m.html').read().replace('/*FONTS*/','\n'.join(F)).replace('/*TEL*/',TEL).replace('/*GAL*/',GAL).replace('/*LOGO*/',open(SG+'logo.svg').read().strip()))
 os.makedirs('site/4');open('site/4/index.html','w').write(open('src/art.html').read().replace('/*FONTS*/','\n'.join(F)))
 json.dump({'name':'רקעים ופונטים ללוח','short_name':'רקעים','lang':'he','dir':'rtl','id':'/4/','start_url':'/4/','scope':'/4/','display':'standalone','background_color':'#ffffff','theme_color':'#024d23','icons':[{'src':'/icon-192.png','sizes':'192x192','type':'image/png'},{'src':'/icon-512.png','sizes':'512x512','type':'image/png'}]},open('site/4/app.webmanifest','w'),ensure_ascii=False)
 subprocess.run(['npx','esbuild','src/art.js','--bundle','--minify','--charset=utf8','--format=iife','--outfile=site/art.js','--log-level=warning'],check=True)
