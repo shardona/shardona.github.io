@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function keys() { return get(/databases/$(db)/documents/priv/keys).data; }
+    // המפתח שאיתו המכשיר הזה נכנס, מתוך הקישור
+    function mine() { return get(/databases/$(db)/documents/sess/$(request.auth.uid)).data.k; }
+    function entered() { return signed() && exists(/databases/$(db)/documents/sess/$(request.auth.uid)); }
+    function main() {
+      return signed() && exists(/databases/$(db)/documents/roles/owner)
+        && get(/databases/$(db)/documents/roles/owner).data.uid == request.auth.uid;
+    }
+    // משתמשים שהמנהל הראשי הוסיף: לכל אחד קוד משלו ותפקיד
+    function role() { return keys().get('u', {}).get(mine(), {}).get('r', ''); }
+    // המנהל הראשי: חשבון המנהל, או מי שנכנס בקוד או בקישור המנהל
+    function boss() { return main() || (entered() && mine() == keys().get('gabbai', '')); }
+    // מנהל: הראשי, או משתמש שהוא הוסיף כמנהל
+    function owner() { return boss() || (entered() && role() == 'gabbai'); }
+    // עוזר: מי שנכנס בקישור העוזר, או משתמש שנוסף כעוזר
+    function helper() { return entered() && (mine() == keys().get('helper', '') || role() == 'helper'); }
+
+    // מוסיף רקעים ופונטים: רק להוסיף, בלי לשנות ובלי למחוק
+    function art() { return entered() && mine() == keys().get('art', ''); }
+
+    // כניסה בקישור: נרשמת רק עם מפתח נכון, ואף אחד לא יכול לקרוא כניסה של אחר
+    match /sess/{u} {
+      allow create, update: if signed() && request.auth.uid == u && request.resource.data.keys().hasOnly(['k'])
+        && request.resource.data.k is string && request.resource.data.k.size() >= 40
+        && (request.resource.data.k == keys().get('gabbai', '') || request.resource.data.k == keys().get('helper', '')
+          || request.resource.data.k == keys().get('art', '') || request.resource.data.k in keys().get('u', {}));
+      allow get: if signed() && request.auth.uid == u && (owner() || helper() || art());
+      allow delete: if signed() && request.auth.uid == u;
+    }
+
+    // הזמנים, העיצוב וההודעות: כולם רואים, רק המנהל משנה
+    match /board/{id} {
+      allow read: if true; allow write: if owner();
+      // עוזר: זמנים, חגים והודעות. לא העיצוב (rest, screens)
+      allow create, update: if helper() && id in ['events', 'groups', 'data'] && request.resource.data.keys().hasOnly(['j']) && request.resource.data.j is string;
+    }
+    // הודעות של עוזרים
+    match /help/{id} { allow read: if true; allow write: if owner() || helper(); }
+    // קבצים שהועלו. אי אפשר לשנות קובץ קיים
+    match /files/{id} {
+      allow get: if true; allow create, delete: if owner() || helper();
+      allow create: if art() && request.resource.data.keys().hasOnly(['n', 's', 't']) && request.resource.data.n is int && request.resource.data.n <= 8
+        && request.resource.data.s is int && request.resource.data.t in ['image/jpeg', 'font/woff2', 'font/woff', 'font/ttf', 'font/otf'];
+      match /c/{n} {
+        allow get: if true; allow create, delete: if owner() || helper();
+        allow create: if art() && !exists(/databases/$(db)/documents/files/$(id)) && n.matches('[0-7]')
+          && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is bytes && request.resource.data.b.size() <= 720000;
+      }
+    }
+    // רשימת הרקעים והפונטים שנוספו. עולים למסך רק אם המנהל בוחר בהם
+    match /lib/{id} {
+      allow read: if true; allow delete: if owner();
+      allow create: if (owner() || art()) && request.resource.data.keys().hasOnly(['k', 'f', 'n', 't']) && request.resource.data.k in ['bg', 'font']
+        && request.resource.data.f is string && request.resource.data.f.matches('f[a-z0-9]{20}')
+        && request.resource.data.n is string && request.resource.data.n.size() <= 40 && request.resource.data.t is int;
+    }
+    // מידע פרטי: רשימת האורחים, הגדרות הדיוור, המפתחות והגיבויים
+    // את הקודים והמשתמשים משנה רק המנהל הראשי
+    match /priv/{id} { allow read: if owner(); allow write: if owner() && (id != 'keys' || boss()); }
+    match /mail/{id} { allow read, write: if owner(); }
+    match /backup/{id} { allow read, write: if owner(); allow create: if helper(); }
+
+    // סקריפט הדיוור קורא מסמך אחד, רק עם מפתח סודי ארוך. אין אפשרות לרשימה
+    match /feed/{k} { allow get: if k.size() >= 40; allow create, update, delete: if owner(); }
+    // מה כבר נשלח, כדי שאף אחד לא יקבל מייל פעמיים. רק עם מפתח הדיוור
+    match /mstate/{k} { allow get: if k.size() >= 40; allow create, update: if k == keys().mail && request.resource.data.keys().hasOnly(['j']); }
+    // סימן חיים מהמסך ומסקריפט הדיוור: רק עם מפתח נכון, ורק מספר אחד
+    match /beat/{k} {
+      allow get: if k.size() >= 32;
+      allow create, update: if k in [keys().screen, keys().mail]
+        && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is int;
+    }
+
+    // מי נגע במסך: המחשב של המסך רק מוסיף שורה, והמנהל וסקריפט הדיוור קוראים
+    match /evt/{k}/l/{id} {
+      allow read: if k.size() >= 32;
+      allow create: if k == keys().screen && request.resource.data.keys().hasOnly(['t', 'w'])
+        && request.resource.data.t is int && request.resource.data.w in ['close', 'stay', 'key', 'bad', 'in'];
+      allow delete: if owner();
+    }
+
+    // אורחים שביקשו התראות: כל מכשיר רק מוסיף או מוחק את עצמו. רק המנהל רואה את הרשימה
+    match /subs/{id} {
+      allow create: if id.matches('[A-Za-z0-9_-]{43}') && request.resource.data.keys().hasOnly(['e', 't']) && request.resource.data.t is int
+        && request.resource.data.e is string && request.resource.data.e.size() < 700
+        && request.resource.data.e.matches('https://(fcm[.]googleapis[.]com|web[.]push[.]apple[.]com|[a-z0-9.-]+[.]push[.]services[.]mozilla[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)/.*');
+      allow delete: if id.matches('[A-Za-z0-9_-]{43}');
+      allow read: if owner();
+    }
+    // המחשב של המסך מאשר לכמה מכשירים נשלחה הודעה
+    match /ack/{k} {
+      allow get: if k.size() >= 32;
+      allow create, update: if k == keys().screen && request.resource.data.keys().hasOnly(['t', 'v']) && request.resource.data.t is int && request.resource.data.v is int;
+    }
+
+    // הראשון שנכנס נקבע כמנהל, פעם אחת. אחר כך המסמך נעול
+    match /roles/owner { allow get: if signed(); allow create: if signed() && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['uid']); }
+  }
+}

@@ -1,0 +1,41 @@
+name: דיוור המלון
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'מה לעשות'
+        type: choice
+        default: test
+        options: [test, sum, backup, push, tick]
+concurrency: { group: diuur, cancel-in-progress: false }
+permissions: { contents: read, actions: write }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          python3 - <<'P'
+          import json,os
+          Z=json.load(open('zehut.json',encoding='utf8'));os.makedirs('diuur',exist_ok=True)
+          for f in('run.mjs','worker.mjs','kod.js','package.json'):
+              x=open('makor/cloud/diuur/'+f,encoding='utf8').read()
+              for k,v in Z.items():x=x.replace('@@'+k+'@@',v)
+              open('diuur/'+f,'w',encoding='utf8').write(x)
+          P
+      - run: npm install --prefix diuur --no-audit --no-fund --silent
+      - run: node diuur/run.mjs
+        env:
+          MODE: ${{ inputs.mode || 'tick' }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_KEY: ${{ secrets.MAIL_KEY }}
+      # GitHub מכבה תזמון אחרי 60 יום בלי שינוי במאגר. פעם ביום מאשרים שהוא עדיין נחוץ
+      - if: always()
+        run: if [ "$(date -u +%H)" = "02" ]; then gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/diuur.yml/enable"; fi
+        env: { GH_TOKEN: "${{ github.token }}" }
