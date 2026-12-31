@@ -22,13 +22,8 @@ const left=ms=>{const m=Math.ceil(ms/6e4);return m<60?'בעוד '+(m===1?'דקה
 const tiles=(L,now,on)=>{if(!L.length)return'';if(L.some(q=>q.head)||L.length>6)return on?L.map(q=>q.head?`<div class="hd">${esc(q.head)}</div>`:R(q.n,q.t,'',q)).join(''):rowsH(L);const nx=on&&L.filter(q=>q.t>now).sort((a,b)=>a.t-b.t)[0];return'<div class="tl">'+SH.dsp(L).map(q=>`<div class="${!on?'':q===nx?'next_':q.t<now?'past':''}"><span>${esc(q.n)}</span><b dir="ltr"${q.till?' style="font-size:.8em"':''}>${esc(SH.tt(q,hm))}</b></div>`).join('')+'</div>'};
 /* שבת וחג: הדלקת נרות וצאת השבת בראש, השאר מתחת */
 const shab=L=>{const a=L.find(q=>!q.head&&/הדלקת נרות/.test(q.n)),b=L.find(q=>!q.head&&/^צאת/.test(q.n));if(!a||!b||L.some(q=>q.head))return rowsH(L);return`<div class="tw"><div>${I.nr}<span>${esc(a.n)}</span><b>${hm(a.t)}</b></div><div>${I.st}<span>${esc(b.n)}</span><b>${hm(b.t)}</b></div></div>`+`<div class="rw">${rowsH(L.filter(q=>q!==a&&q!==b))}</div>`};
-/* הירח לפי היום בחודש העברי */
-const moon=d=>{const r=20,k=Math.cos(2*Math.PI*((d-.5)%29.53)/29.53),wax=d<15.3,x=Math.abs(k)*r,o=wax?1:0;return`<svg viewBox="-24 -24 48 48" style="position:static;width:28px;height:28px"><circle r="${r}" fill="#fff" opacity=".12"/><path d="M0 ${-r}A${r} ${r} 0 0 ${o} 0 ${r}A${x.toFixed(1)} ${r} 0 0 ${(k>0)===wax?0:1} 0 ${-r}z" fill="#fff6d8"/></svg>`};
-const cyp=(x,y,h)=>`<path fill="var(--cy)" d="M${x} ${y}c-${h*.17} -${h*.3} -${h*.12} -${h*.72} 0 -${h}c${h*.12} ${h*.28} ${h*.17} ${h*.7} 0 ${h}z"/>`,hs=(x,y,w,h,l)=>`<path fill="var(--hs)" d="M${x} ${y}v-${h}h${w}v${h}z"/>${[...Array(Math.max(1,w/13|0))].map((_,i)=>`<path d="M${x+5+i*13} ${y-h+15}v-5a2.500 2.500 0 0 1 5 0v5z" fill="${l}"/>`).join('')}`;
-const head=(c,p,nx)=>{const z=zm(c.a),n=c.n,k=n<z.alot||n>z.tzeit+9e5?'night':n<z.netz+27e5?'dawn':n>z.shkia-27e5?'dusk':'day',up=n>z.netz-6e5&&n<z.shkia+6e5,n0=n>z.shkia?z.shkia:zm(c.a-1).shkia,n1=n>z.shkia?zm(c.a+1).netz:z.netz,f=Math.min(1,Math.max(0,up?(n-z.netz)/(z.shkia-z.netz):(n-n0)/(n1-n0))),X=94-f*88,V=Math.min(2600,innerWidth*110/(innerWidth<700?56:76)),l=k==='night'?'#ffe08a':'#b98a4a';
- $('#hd').className='sky '+k;document.querySelector('meta[name=theme-color]').content={day:'#7cc4f5',dawn:'#9cc4f3',dusk:'#a9bff0',night:'#123a86'}[k];
- return`<div class="bd" aria-hidden="true"><span class="orb ${up?'sun':''}" style="left:${X.toFixed(1)}%;top:${(20-Math.sin(Math.PI*f)*10).toFixed(0)}px">${up?'':moon(c.x.d)}</span><svg viewBox="${(400-V/2).toFixed(0)} 110 ${V.toFixed(0)} 110" preserveAspectRatio="xMidYMax slice"><path d="M-900 220V170Q-500 130 -250 165T0 166Q90 140 190 160T400 150T610 164T800 146Q1000 130 1200 164T1700 150V220z" fill="var(--h1)"/>${hs(236,190,30,30,l)}${hs(262,190,44,44,l)}${hs(302,190,28,26,l)}${hs(338,188,34,38,l)}${hs(420,186,46,34,l)}${hs(462,188,30,50,l)}${hs(490,190,38,28,l)}${hs(536,190,28,38,l)}${cyp(226,192,54)}${cyp(334,190,62)}${cyp(388,186,50)}${cyp(400,186,66)}${cyp(412,186,46)}${cyp(574,192,58)}${cyp(588,192,42)}<path d="M-900 221V196Q-300 170 0 194Q120 204 230 186T470 184T690 190T800 196Q1100 174 1700 200V221z" fill="var(--h2)"/></svg></div>
- <h1>${esc(S.shul)}</h1><p class="dt">${esc(dayNm(c))} ${C.gem(c.x.d)} ${C.mname(c.x.y,c.x.m)} ${C.gem(c.x.y)}</p>`};
+/* הצילום של המלון בראש הדף, מתכהה בלילה */
+const head=c=>{const z=zm(c.a),n=c.n;$('#hd').className='hero '+(n<z.netz-12e5||n>z.tzeit?'night':n>z.shkia-27e5?'dusk':'');$('#nm').textContent=S.shul;return`${esc(dayNm(c))}<br>${C.gem(c.x.d)} ${C.mname(c.x.y,c.x.m)} ${C.gem(c.x.y)}`};
 const nextL=(n,q)=>q?`<div class="nx w"><span>הפעילות הבאה <strong>${esc(q.n)}</strong></span><b>${hm(q.t)}</b><span>${left(q.t-n)}</span></div>`:'';
 const show=()=>{if(!S)return void($('#o').innerHTML=bad?'<section class="off w">אין חיבור לאינטרנט כרגע. הדף ינסה שוב לבד.</section>':'<section class="off w">טוען את הזמנים…</section>');
  const c=ctx(),p=C.parasha(c.h,S.il),out=[];
@@ -38,7 +33,7 @@ const show=()=>{if(!S)return void($('#o').innerHTML=bad?'<section class="off w">
  const gs=gpick('shabbat',c),[s,e]=block(c),si=C.info(s,S.il),sp=C.dow(s)===6&&!si.yt&&C.parasha(s,S.il),St=gs?gt(gs.g):sp?'שבת פרשת '+sp:si.yt?si.names[0]:'שבת '+(si.names[0]||''),sr=gs?gs.rows:shL(c,W_('shabbat')||{});
  /* הפעילות הבאה */
  const al=[...(gd?gd.rows:[]),...[0,1,2,3].filter(i=>!gd||c.a+i>gd.e).flatMap(i=>dayRows(c.a+i)),...sr].filter(q=>!q.head&&q.t>c.n&&!/הדלקת נרות|צאת|כניסת|שקיע|סזק|רבינו/.test(q.n)).sort((a,b)=>a.t-b.t)[0];
- {const h=head(c,p);if(head.h!==h){head.h=h;$('#hd').innerHTML=h}out.push(nextL(c.n,al&&al.t-c.n<864e5?al:null))}
+ {const h=head(c);if(head.h!==h){head.h=h;$('#dt').innerHTML=h}out.push(nextL(c.n,al&&al.t-c.n<864e5?al:null))}
  const M=[...S.notes,...help].filter(n=>nst(n,c.a)==='on'&&(n.k==='text'?n.text?.trim():/^a:[\w-]+$/.test(n.f?.id||'')));
  const ms=M.map(n=>`<div class="ms">${n.k==='text'?esc(n.text):n.f.v?`<video src="/f/${n.f.id.slice(2)}" controls playsinline preload="metadata"></video>`:`<img src="/f/${n.f.id.slice(2)}" alt="${esc(n.name||'הזמנה')}" loading="lazy">`}</div>`).join('');
  const wk=sec(Dt,tiles(D,c.n,on&&!(gd&&gd.tm)),Dx,I.day,'w'),sh=sec(St,shab(sr),'','','sh w');
@@ -54,24 +49,27 @@ show();pullB();setInterval(()=>{if(!document.hidden)show()},15e3);setInterval(()
 /* ---- דף A4 להדפסה ול-PDF ---- */
 const wk7=()=>{const c0=ctx(),d=C.dow(c0.a),L=C.info(c0.a,S.il),s0=c0.a-d+(d===6&&!L.yt&&c0.n>zm(c0.a).motz?7:0),zw=W_('zmanim')||{zt:S.zt?.[0]?.id},o=sim,D=[],sp=[];
  try{for(let i=0;i<7;i++){const a=s0+i;sim=at(a,'00:30')-Date.now();const c=ctx(),z=zls(zw,c).L,g=gpick('day',c);D.push({a,z,rows:g&&g.s<=a&&g.e>=a?null:dayRows(a)});if(g&&g.s<=a&&g.e>=a&&!sp.some(x=>x.t===gt(g.g)))sp.push({t:gt(g.g),rows:g.rows})}}finally{sim=o}return{s0,D,sp}};
-const sheet=async()=>{await Promise.all(["700 90px 'Frank Ruhl Libre Variable'","600 50px 'Assistant Variable'","700 50px 'Assistant Variable'"].map(f=>document.fonts.load(f,'אב12').catch(()=>{})));show();
- const W=2067,H=2923,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),INK='#0d3a20',BL='#024d23',CL='#8b5f1c',GD='#c9973a',FR="'Frank Ruhl Libre Variable',serif",AS="'Assistant Variable',Arial,sans-serif";g.fillStyle='#fff';g.fillRect(0,0,W,H);
+const sheet=async()=>{await Promise.all(["700 90px 'Frank Ruhl Libre Variable'","600 50px 'Assistant Variable'","700 50px 'Assistant Variable'"].map(f=>document.fonts.load(f,'אב12').catch(()=>{})));show();const pic=u=>new Promise(o=>{const i=new Image;i.onload=()=>o(i);i.onerror=()=>o(null);i.src=u}),[ph,lg]=await Promise.all([pic($('#hd img').src),pic('data:image/svg+xml;charset=utf-8,'+encodeURIComponent($('.lg svg').outerHTML.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="508" height="598" color="#024d23" ').replace(/style="[^"]*"/,'')))]);
+ const W=2067,H=2923,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),INK='#0d3a20',BL='#024d23',CL='#8b5f1c',GD='#c9973a',FR="'Frank Ruhl Libre Variable',serif",AS="'Assistant Variable',Arial,sans-serif";g.fillStyle='#fffdf6';g.fillRect(0,0,W,H);
  const T=(s,x,y,z,o={})=>{g.fillStyle=o.c||INK;g.direction=o.n?'ltr':'rtl';g.textAlign=o.al||'right';g.textBaseline='middle';let q=z;do{g.font=`${o.w||600} ${q}px ${o.f||AS}`;if(!o.m||g.measureText(s).width<=o.m)break;q-=2}while(q>18);g.fillText(s,x,y);return g.measureText(s).width};
  const box=(x,y,w,h,f,st,lw=5,r=60)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,[12,r,12,r]):g.rect(x,y,w,h);if(f){g.fillStyle=f;g.fill()}if(st){g.strokeStyle=st;g.lineWidth=lw;g.stroke()}};
  const wrap=(s,z,m)=>{g.font=`700 ${z}px ${FR}`;const o=[];for(const p of s.split('\n')){let l='';for(const w of p.split(/\s+/)){const n=l?l+' '+w:w;if(l&&g.measureText(n).width>m){o.push(l);l=w}else l=n}if(l)o.push(l)}return o};
  const {s0,D,sp}=wk7(),{sr,St,M}=show.d,x0=C.a2h(s0),x1=C.a2h(s0+6),gd=a=>{const d=C.a2g(a);return p2(d.d??d[2])+'.'+p2(d.m??d[1])},base=D.find(d=>d.rows?.length)?.rows||[];
  box(50,50,W-100,H-100,null,GD,4,90);box(66,66,W-132,H-132,null,BL,7,80);
- T(S.shul,W/2,185,136,{al:'center',f:FR,w:700,c:BL,m:W-300});
- T(`${C.gem(x0.d)}${x0.m!==x1.m?' '+C.mname(x0.y,x0.m):''} עד ${C.gem(x1.d)} ${C.mname(x1.y,x1.m)} ${C.gem(x1.y)}`,W/2,300,62,{al:'center'});
- const L=130,Rr=W-130,cw=(Rr-L-50)/2,Rx=Rr-cw,les=new Map;for(const v of EV().filter(v=>v.board==='lesson').sort((a,b)=>(a.o??1e9)-(b.o??1e9)))les.set(v.name,[...les.get(v.name)||[],v]);
+ if(ph){const w=W-164,h=330,k=Math.max(w/ph.naturalWidth,h/ph.naturalHeight),sw=w/k,sh=h/k;g.save();g.beginPath();g.roundRect?g.roundRect(82,82,w,h,[12,66,0,0]):g.rect(82,82,w,h);g.clip();g.drawImage(ph,(ph.naturalWidth-sw)/2,(ph.naturalHeight-sh)*.34,sw,sh,82,82,w,h);g.restore();g.fillStyle=GD;g.fillRect(82,412,w,6)}
+ const disc=(r,f)=>{g.beginPath();g.arc(W/2,350,r,0,7);g.fillStyle=f;g.fill()};if(lg){disc(192,'#fffdf6');disc(183,GD);disc(177,'#fffdf6');g.drawImage(lg,W/2-108,350-127,216,254)}else T(S.shul,W/2,480,110,{al:'center',f:FR,w:700,c:BL,m:W-300});
+ T(`${C.gem(x0.d)}${x0.m!==x1.m?' '+C.mname(x0.y,x0.m):''} עד ${C.gem(x1.d)} ${C.mname(x1.y,x1.m)} ${C.gem(x1.y)}`,W/2,594,62,{al:'center',f:FR,w:700,c:BL});
+ const L=130,Rr=W-130,les=new Map;for(const v of EV().filter(v=>v.board==='lesson').sort((a,b)=>(a.o??1e9)-(b.o??1e9)))les.set(v.name,[...les.get(v.name)||[],v]);
  const left_=[{h:'ימות החול'},...SH.dsp(base).map(q=>({n:SH.nn(q),t:SH.tt(q,hm)})),...sp.flatMap(x=>[{h:x.t},...x.rows.filter(q=>!q.head).map(q=>({n:SH.nn(q),t:SH.tt(q,hm)}))]),...[...les].flatMap(([n,V])=>{const q=V.reduce((q,v)=>{const d=SH.daysLabel(v.days);return q.set(d,[...q.get(d)||[],hm(evT(v,s0+1))])},new Map);return[{h:n},...[...q].map(([d,t])=>({n:d,t:[...t].reverse().join('  ')}))]})];
- const right_=sr.map(q=>q.head?{h:q.head}:{n:SH.nn(q),t:SH.tt(q,hm),b:/הדלקת נרות|^צאת/.test(q.n)});
+ /* אין פעילויות חול: לוח השבת לרוחב כל הדף */
+ const solo=left_.length<2,cw=solo?Rr-L:(Rr-L-50)/2,Rx=Rr-cw;
+ const right_=sr.map(q=>q.head?{h:q.head}:{n:q.sub?.startsWith(q.n)?q.sub:SH.nn(q),t:SH.tt(q,hm),b:/הדלקת נרות|^צאת/.test(q.n)});
  const zn=[];for(const d of D)for(const q of d.z)if(!zn.some(x=>x.n===q.n))zn.push({n:q.n,t:q.t-at(d.a,'00:00'),o:q.o});zn.sort((a,b)=>a.t-b.t);{const z=SH.dsp(zn.slice());zn.splice(0,zn.length,...z)}
  const tx=[...new Set(M.filter(n=>n.k==='text').map(n=>n.text.trim()))].slice(0,4),ml=tx.flatMap(s=>wrap(s,66,Rr-L-120)).slice(0,6),mh=ml.length?ml.length*84+50:0;
- const u=Math.max(left_.length,right_.length+1.4),y0=370,avail=H-150-y0-mh-(mh?40:0)-60,rh=Math.min(122,(avail-150)/(u+(zn.length+1.5)*.86)),th=u*rh+50;
+ const u=Math.max(left_.length,right_.length+1.4),y0=655,avail=H-150-y0-mh-(mh?40:0)-60,rh=Math.min(122,(avail-150)/(u+(zn.length+1.5)*.86)),th=u*rh+50;
  const col=(x,w,A,y)=>{for(const q of A){const cy=y+rh/2;if(q.h){T(q.h,x+w-34,cy+4,rh*.62,{f:FR,w:700,c:CL,m:w-70})}else{const z=rh*(q.b?.6:.54),c=q.b?BL:INK,tw=T(q.t,x+34,cy,z*1.14,{al:'left',w:700,c,n:1}),nw=T(q.n,x+w-34,cy,z,{w:q.b?700:600,c,m:w-110-tw});g.fillStyle='#9db8a4';for(let k=x+34+tw+20;k<x+w-34-nw-16;k+=16)g.fillRect(k,cy+z*.24,5,5)}y+=rh}};
  box(Rx,y0,cw,th,'#f1f7f1',BL,5);T(St,Rx+cw/2,y0+rh*.82,rh*.82,{al:'center',f:FR,w:700,c:BL,m:cw-80});col(Rx,cw,right_,y0+rh*1.4+20);
- box(L,y0,cw,th,null,'#bcd0c0',4);col(L,cw,left_,y0+25);
+ if(!solo){box(L,y0,cw,th,null,'#bcd0c0',4);col(L,cw,left_,y0+25)}
  let y=y0+th+40;if(mh){box(L,y,Rr-L,mh,'#fff6e8',GD,4);ml.forEach((s,i)=>T(s,W/2,y+67+i*84,66,{al:'center',f:FR,w:700,c:CL,m:Rr-L-80}));y+=mh+40}
  const zr=rh*.86,nw=(Rr-L)*.27,dw=(Rr-L-nw)/7,hh=zr*1.5;box(L,y,Rr-L,hh+zn.length*zr+10,null,BL,5,40);g.save();g.beginPath();g.roundRect?g.roundRect(L,y,Rr-L,hh+zn.length*zr+10,[12,40,12,40]):g.rect(L,y,Rr-L,hh+zn.length*zr+10);g.clip();g.fillStyle=BL;g.fillRect(L,y,Rr-L,hh);g.fillStyle='#f1f7f1';g.fillRect(L,y+hh,dw,zn.length*zr+10);zn.forEach((_,i)=>{if(i%2){g.fillStyle='#024d230f';g.fillRect(L,y+hh+i*zr,Rr-L,zr)}});g.restore();
  T('זמני היום',Rr-28,y+hh/2,zr*.66,{f:FR,w:700,c:'#fff',m:nw-40});

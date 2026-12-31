@@ -24,7 +24,10 @@ for fam,p in(('Frank Ruhl Libre Variable','frank-ruhl-libre'),('Assistant Variab
     for n in U:
         b=open(f'{SG}node_modules/@fontsource-variable/{p}/files/{p}-{n}-wght-normal.woff2','rb').read();f=hashlib.sha1(b).hexdigest()[:12]+'.woff2';open('site/a/'+f,'wb').write(b)
         F.append(f"@font-face{{font-family:'{fam}';src:url(/a/{f}) format('woff2');font-weight:200 900;font-display:swap;unicode-range:{U[n]}}}")
-open('site/3/index.html','w').write(open('src/m.html').read().replace('/*FONTS*/','\n'.join(F)))
+from PIL import Image
+import io
+_i=Image.open(SG+'ph_dkalim.jpg').convert('RGB');_b=io.BytesIO();_i.save(_b,'JPEG',quality=80,progressive=True,optimize=True);TEL='/a/'+hashlib.sha1(_b.getvalue()).hexdigest()[:12]+'.jpg';open('site'+TEL,'wb').write(_b.getvalue())
+open('site/3/index.html','w').write(open('src/m.html').read().replace('/*FONTS*/','\n'.join(F)).replace('/*TEL*/',TEL).replace('/*LOGO*/',open(SG+'logo.svg').read().strip()))
 os.makedirs('site/4');open('site/4/index.html','w').write(open('src/art.html').read().replace('/*FONTS*/','\n'.join(F)))
 json.dump({'name':'רקעים ופונטים ללוח','short_name':'רקעים','lang':'he','dir':'rtl','id':'/4/','start_url':'/4/','scope':'/4/','display':'standalone','background_color':'#ffffff','theme_color':'#024d23','icons':[{'src':'/icon-192.png','sizes':'192x192','type':'image/png'},{'src':'/icon-512.png','sizes':'512x512','type':'image/png'}]},open('site/4/app.webmanifest','w'),ensure_ascii=False)
 subprocess.run(['npx','esbuild','src/art.js','--bundle','--minify','--charset=utf8','--format=iife','--outfile=site/art.js','--log-level=warning'],check=True)
